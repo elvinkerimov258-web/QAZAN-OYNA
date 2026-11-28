@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>QAZAN OYNA — Oyun platforması</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--panel:#1b1b23;--gold:#f2a93b;--muted:#a7a7b4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#29202a,var(--bg) 55%);color:#fff;font:16px system-ui,Arial,sans-serif}
+header{padding:28px 18px 20px;text-align:center;border-bottom:1px solid #34313b}
+h1{margin:0;color:var(--gold);font-size:clamp(30px,8vw,48px);letter-spacing:1px}
+header p{color:var(--muted);margin:8px 0 0}
+main{max-width:980px;margin:auto;padding:20px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+input,button{font:inherit;border:0;border-radius:12px;padding:12px 15px}
+input{background:#252530;color:white;flex:1;min-width:180px}
+button{background:var(--gold);color:#20170c;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.game{background:linear-gradient(145deg,#252530,#191920);border:1px solid #383542;border-radius:16px;padding:16px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.game b{font-size:16px}.game small{color:var(--muted);margin-top:10px}
+.game button{margin-top:12px;padding:9px}
+#play{display:none;background:var(--panel);border:1px solid #49404b;border-radius:18px;padding:20px;margin:18px 0}
+#play h2{margin-top:0;color:var(--gold)}#play p{color:#ddd}
+#area{min-height:120px;display:grid;place-items:center;text-align:center;margin:15px 0;padding:12px;background:#111119;border-radius:14px}
+#target{width:88px;height:88px;border-radius:50%;background:#f2a93b;color:#21170b;font-weight:800}
+#feedback{color:#f6c979;font-weight:700;min-height:26px}
+footer{text-align:center;color:var(--muted);padding:28px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>QAZAN OYNA</h1><p>Oyna • Öyrən • Xal topla</p></header>
+<main>
+<div class="top"><input id="search" placeholder="Oyun axtar..." aria-label="Oyun axtar"><strong>⭐ Xal: <span id="score">0</span></strong></div>
+<section id="play">
+<h2 id="gameTitle">Oyun</h2><p id="instructions">Oyuna başlamaq üçün düyməyə bas.</p>
+<div id="area"><button id="start">Başla</button></div>
+<div id="feedback" aria-live="polite"></div>
+<button id="close" style="background:#454553;color:white">Oyundan çıx</button>
+</section>
+<section class="grid" id="games"></section>
+</main>
+<footer>QAZAN OYNA · İlkin demo versiyası · Xallar yalnız oyun daxilindəki nəticə üçündür.</footer>
+<script>
+const games=[
+["Bilik yarışı","Suala düzgün cavab ver"],["Məntiq oyunu","Məntiq tapşırığını həll et"],["Yaddaş oyunu","Rəqəm ardıcıllığını yadda saxla"],["Şahmat","Şahmat oyunu — hazırlanır"],
+["Riyaziyyat","Hesablamanı düzgün et"],["Söz tap","Sözü tap"],["Sürətli cavab","Tez reaksiya göstər"],["Tapmaca","Tapmacanı cavabla"],
+["Coğrafiya","Ölkə və paytaxtları öyrən"],["Tarix","Tarix suallarını cavabla"],["İlan oyunu","İlanı idarə et — hazırlanır"],["Maşın yarışı","Yarış oyunu — hazırlanır"],
+["Balon partlat","Balonları partlat — hazırlanır"],["Meyvə kəs","Meyvələri kəs — hazırlanır"],["Topu səbətə at","Səbətə atış — hazırlanır"],
+["Labirint","Çıxış yolunu tap — hazırlanır"],["Rəngləri tap","Rəngi seç — hazırlanır"],["Gizli əşyaları tap","Əşyaları axtar — hazırlanır"],
+["Dama","Dama oyunu — hazırlanır"],["Domino","Domino oyunu — hazırlanır"],["Blokları düz","Blok tapşırığı — hazırlanır"],["Köpük atıcı","Köpükləri birləşdir — hazırlanır"],
+["Dino qaçışı","Maneələrdən yayın — hazırlanır"],["Sürətli reaksiya","Hədəfə vaxtında toxun"],["Xəzinə ovu","Xəzinəni tap — hazırlanır"]
+];
+let points=0, timer=null, waiting=false, startedAt=0, current="";
+const $=id=>document.getElementById(id);
+function render(filter=""){
+ $("games").innerHTML="";
+ games.forEach((g,i)=>{
+  if(!g[0].toLowerCase().includes(filter.toLowerCase()))return;
+  const card=document.createElement("article");card.className="game";
+  card.innerHTML=`<div><b>${i+1}. ${g[0]}</b><small>${g[1]}</small></div><button type="button">Oyna</button>`;
+  card.querySelector("button").onclick=()=>openGame(g[0]);
+  $("games").appendChild(card);
+ });
+}
+function openGame(name){
+ current=name;$("play").style.display="block";$("gameTitle").textContent=name;
+ $("feedback").textContent="";$("area").innerHTML='<button id="start">Başla</button>';
+ $("instructions").textContent="Başla düyməsinə bas. Yaşıl hədəf görünəndə ona mümkün qədər tez toxun.";
+ $("start").onclick=startGame;window.scrollTo({top:0,behavior:"smooth"});
+}
+function startGame(){
+ clearTimeout(timer);waiting=true;$("feedback").textContent="Hazır ol...";
+ $("area").innerHTML='<div>Gözlə... hədəf bir azdan görünəcək</div>';
+ const delay=900+Math.random()*2200;
+ timer=setTimeout(()=>{
+  startedAt=performance.now();$("area").innerHTML='<button id="target">TOXUN!</button>';
+  $("target").style.background="#64d98b";
+  $("target").onclick=()=>{
+   if(!waiting)return;waiting=false;const ms=Math.round(performance.now()-startedAt);
+   const earned=Math.max(1,Math.min(10,Math.round(1100/ms*10)));
+   points+=earned;$("score").textContent=points;
+   $("feedback").textContent=`${ms} ms — ${earned} xal qazandın!`;
+   $("area").innerHTML='<button id="start">Yenidən oyna</button>';$("start").onclick=startGame;
+  };
+ },delay);
+}
+$("close").onclick=()=>{clearTimeout(timer);waiting=false;$("play").style.display="none";};
+$("search").addEventListener("input",e=>render(e.target.value));
+render();
+</script>
+</body></html>
